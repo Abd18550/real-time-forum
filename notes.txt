@@ -1,0 +1,2 @@
+<p>Don't have an account? <a href="#" id="switch-to-signup">Sign Up</a></p>
+<p>Already have an account? <a href="#" id="switch-to-signin">Sign In</a></p>
