@@ -131,34 +131,54 @@ async function fetchUsers() {
         const users = await response.json();
 
         const userSidebar = document.getElementById("user-list");
-        userSidebar.innerHTML = ""; // Clear existing users
 
+        // Clear existing users
+        while (userSidebar.firstChild) {
+            userSidebar.removeChild(userSidebar.firstChild);
+        }
+
+        // Dynamically create and append users
         users.forEach(user => {
             const isOnline = user.full_name.includes("(Online)");
             const fullName = isOnline ? user.full_name.replace(" (Online)", "") : user.full_name;
 
+            // Create the user div
             const userElement = document.createElement("div");
             userElement.classList.add("user");
 
-            userElement.innerHTML = `
-                <span class="status-circle ${isOnline ? 'online' : 'offline'}"></span>
-                <span>${fullName}</span>
-            `;
+            // Create the status circle
+            const statusCircle = document.createElement("span");
+            statusCircle.classList.add("status-circle", isOnline ? "online" : "offline");
 
-            // Add event listener for opening the popup
+            // Create the name element
+            const nameElement = document.createElement("span");
+            nameElement.textContent = fullName;
+
+            // Append the status circle and name to the user div
+            userElement.appendChild(statusCircle);
+            userElement.appendChild(nameElement);
+
+            // Add event listener for popup
             userElement.addEventListener("click", () => openNotePopup(fullName));
 
+            // Append the user div to the sidebar
             userSidebar.appendChild(userElement);
         });
     } catch (error) {
         console.error("Error fetching users:", error);
+
+        // Clear existing users and show an error message
         const userSidebar = document.getElementById("user-list");
-        userSidebar.innerHTML = `<div class="error-message">Failed to load user list. Please try again later.</div>`;
+        while (userSidebar.firstChild) {
+            userSidebar.removeChild(userSidebar.firstChild);
+        }
+
+        const errorMessage = document.createElement("div");
+        errorMessage.classList.add("error-message");
+        errorMessage.textContent = "Failed to load user list. Please try again later.";
+        userSidebar.appendChild(errorMessage);
     }
 }
-
-// Initial fetch
-fetchUsers();
 
 // Function to open the popup
 function openNotePopup(userName) {
@@ -196,14 +216,7 @@ function openNotePopup(userName) {
 }
 
 
-
-// Update online users dynamically via WebSocket
-ws.onmessage = (event) => {
-    const data = JSON.parse(event.data);
-    if (data.type === "online-status-update") {
-        fetchUsers(); // Re-fetch users on online status change
-    }
-};
+fetchUsers(); // Call the function to populate the user list
 
     fetchPosts("all");
 
@@ -467,7 +480,7 @@ function connectWebSocket() {
         return;
     }
 
-    const wsUrl = `ws://localhost:5050/ws?user_id=${userID}`;
+    const wsUrl = `ws://localhost:8080/ws?user_id=${userID}`;
     console.log('Connecting to WebSocket:', wsUrl); // Debug log
 
     const socket = new WebSocket(wsUrl);

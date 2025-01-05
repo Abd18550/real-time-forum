@@ -152,7 +152,7 @@ func main() {
 	http.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 
 	fmt.Println("Server running on http://localhost:5050")
-	log.Fatal(http.ListenAndServe(":5050", nil))
+	log.Fatal(http.ListenAndServe(":8080", nil))
 }
 
 // Handlers
@@ -559,6 +559,7 @@ func fetchUsersExceptCurrentHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(users)
+	// tpl.Execute(w, data)
 }
 
 func websocketHandler(w http.ResponseWriter, r *http.Request) {
