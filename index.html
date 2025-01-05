@@ -46,6 +46,12 @@
             <p>Already have an account? <a href="#" id="switch-to-signin">Sign In</a></p>
         </form>
         {{else}}
+        <div class="w3-sidebar w3-bar-block" id="w3-sidebar" style="width: 12%;">
+            <h2>Messages</h2>
+            <div id="user-list">
+                <!-- Users will be dynamically injected here -->
+            </div>
+        </div>
         <div id="content-wrapper">
             <div id="forum-section">
                 <h2>Create a Post</h2>
@@ -85,6 +91,29 @@
                             {{if .IsOwner}}
                             <button class="delete-post">Delete</button>
                             {{end}}
+                        </div>
+                        <div class="comments-section hidden">
+                            <h5>Comments</h5>
+                            <div class="comments">
+                                {{range .Comments}}
+                                <div class="comment" data-comment-id="{{.ID}}">
+                                    <p><strong>{{.Username}}:</strong> {{.Content}}</p>
+                                    <small>{{.CreatedAt}} • Likes: {{.LikeCount}} {{if .UserLiked}}❤️{{else}}♡{{end}}</small>
+                                    <div class="comment-actions">
+                                        <button class="like-comment">{{if .UserLiked}}Unlike{{else}}Like{{end}}</button>
+                                        {{if .IsOwner}}
+                                        <button class="delete-comment">Delete</button>
+                                        {{end}}
+                                    </div>
+                                </div>
+                                
+                                {{end}}
+                            </div>
+                            <form class="comment-form" method="POST" action="/create-comment">
+                                <input type="hidden" name="post_id" value="{{.ID}}">
+                                <textarea name="content" placeholder="Write a comment..." required></textarea>
+                                <button type="submit">Comment</button>
+                            </form>
                         </div>
                     </div>
                     {{end}}

@@ -128,29 +128,82 @@ document.addEventListener("DOMContentLoaded", () => {
 async function fetchUsers() {
     try {
         const response = await fetch("/fetch-users");
-        if (!response.ok) throw new Error("Failed to fetch users");
-
         const users = await response.json();
-        const userList = document.getElementById("user-list");
-        userList.innerHTML = "";
 
-        if (users.length > 0) {
-            users.forEach((user) => {
-                const userElement = document.createElement("p");
-                userElement.textContent = `${user.full_name}`;
-                userElement.classList.add(user.status);
-                userList.appendChild(userElement);
-            });
-        } else {
-            userList.innerHTML = "<p>No users found.</p>";
-        }
+        const userSidebar = document.getElementById("user-list");
+        userSidebar.innerHTML = ""; // Clear existing users
+
+        users.forEach(user => {
+            const isOnline = user.full_name.includes("(Online)");
+            const fullName = isOnline ? user.full_name.replace(" (Online)", "") : user.full_name;
+
+            const userElement = document.createElement("div");
+            userElement.classList.add("user");
+
+            userElement.innerHTML = `
+                <span class="status-circle ${isOnline ? 'online' : 'offline'}"></span>
+                <span>${fullName}</span>
+            `;
+
+            // Add event listener for opening the popup
+            userElement.addEventListener("click", () => openNotePopup(fullName));
+
+            userSidebar.appendChild(userElement);
+        });
     } catch (error) {
         console.error("Error fetching users:", error);
-        document.getElementById("user-list").innerHTML = "<p>Error loading users.</p>";
+        const userSidebar = document.getElementById("user-list");
+        userSidebar.innerHTML = `<div class="error-message">Failed to load user list. Please try again later.</div>`;
     }
 }
 
-fetchUsers(); // Call the function to populate the user list
+// Initial fetch
+fetchUsers();
+
+// Function to open the popup
+function openNotePopup(userName) {
+    // Create a modal overlay
+    const modalOverlay = document.createElement("div");
+    modalOverlay.classList.add("modal-overlay");
+
+    // Create the popup content
+    const modalContent = document.createElement("div");
+    modalContent.classList.add("modal-content");
+    modalContent.innerHTML = `
+        <h3>Notes for ${userName}</h3>
+        <textarea placeholder="Write your notes here..." class="note-textarea"></textarea>
+        <div class="modal-buttons">
+            <button class="save-button">Save</button>
+            <button class="close-button">Close</button>
+        </div>
+    `;
+
+    // Append the modal content to the overlay
+    modalOverlay.appendChild(modalContent);
+    document.body.appendChild(modalOverlay);
+
+    // Add event listener for close button
+    modalContent.querySelector(".close-button").addEventListener("click", () => {
+        document.body.removeChild(modalOverlay);
+    });
+
+    // Add functionality for the save button
+    modalContent.querySelector(".save-button").addEventListener("click", () => {
+        const notes = modalContent.querySelector(".note-textarea").value;
+        console.log(`Notes for ${userName}:`, notes); // Save the notes or send them to a server
+        document.body.removeChild(modalOverlay);
+    });
+}
+
+
+
+// Update online users dynamically via WebSocket
+ws.onmessage = (event) => {
+    const data = JSON.parse(event.data);
+    if (data.type === "online-status-update") {
+        fetchUsers(); // Re-fetch users on online status change
+    }
+};
 
     fetchPosts("all");
 

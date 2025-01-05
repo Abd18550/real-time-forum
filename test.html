@@ -3,10 +3,132 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Welcome</title>
+    <title>Forum</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
 </head>
 <body>
-    <h1>Welcome, {{.Username}}!</h1>
-    <a href="/logout">Logout</a>
+    <header>
+        {{if .Username}}
+        <div class="header-content">
+            <h1>Welcome, {{.Username}}</h1>
+            <form action="/signout" method="POST">
+                <button type="submit">Sign Out</button>
+            </form>
+        </div>
+        {{else}}
+        <h1>Welcome to the Forum</h1>
+        {{end}}
+    </header>
+
+    <div id="main-content">
+        {{if not .Username}}
+        <form id="signin-form" class="form">
+            <h2>Sign In</h2>
+            <input type="text" name="identifier" placeholder="Email or Nickname" required>
+            <input type="password" name="password" placeholder="Password" required>
+            <button type="submit">Sign In</button>
+            <p>Don't have an account? <a href="#" id="switch-to-signup">Sign Up</a></p>
+        </form>
+        <form id="signup-form" class="form hidden">
+            <h2>Sign Up</h2>
+            <input type="text" name="nickname" placeholder="Nickname" required>
+            <input type="number" name="age" placeholder="Age" required>
+            <select name="gender" required>
+                <option value="">Gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+            </select>
+            <input type="text" name="first_name" placeholder="First Name" required>
+            <input type="text" name="last_name" placeholder="Last Name" required>
+            <input type="email" name="email" placeholder="Email" required>
+            <input type="password" name="password" placeholder="Password" required>
+            <button type="submit">Sign Up</button>
+            <p>Already have an account? <a href="#" id="switch-to-signin">Sign In</a></p>
+        </form>
+        {{else}}
+        <div class="w3-sidebar w3-bar-block" id="w3-sidebar" style="width: 12%;">
+            <h2>Messages</h2>
+            <div id="user-list">
+                <!-- Users will be dynamically injected here -->
+            </div>
+        </div>
+        <div id="createPostSection">
+            <h2>Create a Post</h2>
+            <form id="createPostForm">
+                <textarea name="content" placeholder="What's on your mind?" required></textarea>
+                <select name="category" required>
+                    <option value="">Select a category</option>
+                    <option value="General">General</option>
+                    <option value="Sports">Sports</option>
+                    <option value="Technology">Technology</option>
+                    <option value="Entertainment">Entertainment</option>
+                </select>
+                <button type="submit">Post</button>
+            </form>
+        </div>
+        <div id="posts-container">
+            <div id="filter-container">
+                <h2>Posts</h2>
+                <div class="categories">
+                    <button class="filter-button active" data-category="all">All Posts</button>
+                    <button class="filter-button" data-category="General">General</button>
+                    <button class="filter-button" data-category="Sports">Sports</button>
+                    <button class="filter-button" data-category="Technology">Technology</button>
+                    <button class="filter-button" data-category="Entertainment">Entertainment</button>
+                </div>
+            </div>
+            <div id="post-list">
+            {{if .Posts}}
+            {{range .Posts}}
+                <div class="post" data-post-id="{{.ID}}">
+                    <h4>{{.Username}} <small>in <span class="category">{{.Category}}</span></small></h4>
+                    <div class="content">
+                        <p>{{.Content}}</p>
+                    </div>
+                    <small>Posted on: {{.Timestamp}}</small>
+                    <div class="post-actions">
+                        <button class="like-post">{{if .UserLiked}}Unlike{{else}}Like{{end}} ({{.LikeCount}})</button>
+                        {{if .IsOwner}}
+                        <button class="delete-post">Delete</button>
+                        {{end}}
+                    </div>
+                    <!-- <button class="toggle-comments">
+                        <span>View Comments</span>
+                        <span class="arrow"></span>
+                    </button> -->
+                    
+                    <div class="comments-section hidden">
+                        <h5>Comments</h5>
+                        <div class="comments">
+                            {{range .Comments}}
+                            <div class="comment" data-comment-id="{{.ID}}">
+                                <p><strong>{{.Username}}:</strong> {{.Content}}</p>
+                                <small>{{.CreatedAt}} • Likes: {{.LikeCount}} {{if .UserLiked}}❤️{{else}}♡{{end}}</small>
+                                <div class="comment-actions">
+                                    <button class="like-comment">{{if .UserLiked}}Unlike{{else}}Like{{end}}</button>
+                                    {{if .IsOwner}}
+                                    <button class="delete-comment">Delete</button>
+                                    {{end}}
+                                </div>
+                            </div>
+                            {{end}}
+                        </div>
+                        <form class="comment-form" method="POST" action="/create-comment">
+                            <input type="hidden" name="post_id" value="{{.ID}}">
+                            <textarea name="content" placeholder="Write a comment..." required></textarea>
+                            <button type="submit">Comment</button>
+                        </form>
+                    </div>
+                </div>
+            {{end}}
+            {{else}}
+            <p>No posts yet.</p>
+            {{end}}
+        </div>
+        </div>
+        {{end}}
+    </div>
+
+    <script src="/static/js/scripts.js" defer></script>
 </body>
 </html>

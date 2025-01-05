@@ -144,6 +144,8 @@ func main() {
 	http.HandleFunc("/delete-comment", deleteComment)
 	http.HandleFunc("/like-comment", likeComment)
 	http.HandleFunc("/fetch-users", fetchUsersExceptCurrentHandler)
+	//http.HandleFunc("/all-users", fetchAllUsersHandler)
+
 	http.HandleFunc("/online-users", onlineUsersHandler)
 	http.HandleFunc("/ws", websocketHandler)
 
@@ -283,19 +285,17 @@ func signinHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Set cookies for the session
 	http.SetCookie(w, &http.Cookie{
-		Name:     "session_user",
-		Value:    nickname,
-		Expires:  time.Now().Add(1 * time.Hour),
-		Path:     "/",
-		HttpOnly: true,
+		Name:    "session_user",
+		Value:   nickname,
+		Expires: time.Now().Add(1 * time.Hour),
+		Path:    "/",
 	})
 
 	http.SetCookie(w, &http.Cookie{
-		Name:     "user_id",
-		Value:    strconv.Itoa(userID), // Convert the user ID to a string
-		Expires:  time.Now().Add(1 * time.Hour),
-		Path:     "/",
-		HttpOnly: true,
+		Name:    "user_id",
+		Value:   strconv.Itoa(userID), // Convert the user ID to a string
+		Expires: time.Now().Add(1 * time.Hour),
+		Path:    "/",
 	})
 
 	log.Printf("Sign-In successful for user ID=%d\n", userID)
@@ -316,6 +316,14 @@ func signoutHandler(w http.ResponseWriter, r *http.Request) {
 		Expires: time.Now().Add(-1 * time.Hour),
 		Path:    "/",
 	})
+
+	http.SetCookie(w, &http.Cookie{
+		Name:    "user_id",
+		Value:   "",
+		Expires: time.Now().Add(-1 * time.Hour),
+		Path:    "/",
+	})
+	log.Print("Sign-In successful for user ID=\n")
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
@@ -516,10 +524,10 @@ func fetchUsersExceptCurrentHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := db.Query(`
-		SELECT first_name, last_name
+		SELECT id, first_name, last_name
 		FROM users
 		WHERE nickname != ?
-		ORDER BY first_name, last_name
+		ORDER BY id, first_name, last_name
 	`, username)
 	if err != nil {
 		http.Error(w, "Error fetching users", http.StatusInternalServerError)
@@ -532,14 +540,20 @@ func fetchUsersExceptCurrentHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	for rows.Next() {
+		var userid int
 		var firstName, lastName string
-		if err := rows.Scan(&firstName, &lastName); err != nil {
+		if err := rows.Scan(&userid, &firstName, &lastName); err != nil {
 			continue
+		}
+		var status string
+		_, isOnline := clients[userid]
+		if isOnline {
+			status = "(Online)"
 		}
 		users = append(users, struct {
 			FullName string `json:"full_name"`
 		}{
-			FullName: fmt.Sprintf("%s %s", firstName, lastName),
+			FullName: fmt.Sprintf("%s %s %s", firstName, lastName, status),
 		})
 	}
 
@@ -624,3 +638,70 @@ func onlineUsersHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(online)
 }
+
+// func fetchAllUsersHandler(w http.ResponseWriter, r *http.Request) {
+// 	log.Println("Fetching all users...") // Log start of request
+
+// 	username, err := getSessionUser(r)
+// 	if err != nil {
+// 		log.Printf("Session error: %v", err)
+// 		http.Error(w, `{"error": "Unauthorized"}`, http.StatusUnauthorized)
+// 		return
+// 	}
+
+// 	log.Printf("Logged-in user: %s", username)
+
+// 	rows, err := db.Query(`
+//         SELECT id, nickname, first_name, last_name
+//         FROM users
+//         WHERE nickname != ?
+//         ORDER BY first_name, last_name
+//     `, username)
+// 	if err != nil {
+// 		log.Printf("Database query error: %v", err)
+// 		http.Error(w, `{"error": "Error fetching users"}`, http.StatusInternalServerError)
+// 		return
+// 	}
+// 	defer rows.Close()
+
+// 	mu.Lock()
+// 	defer mu.Unlock()
+
+// 	var users []struct {
+// 		UserID   int    `json:"user_id"`
+// 		Username string `json:"username"`
+// 		FullName string `json:"full_name"`
+// 		Online   bool   `json:"online"`
+// 	}
+
+// 	for rows.Next() {
+// 		var id int
+// 		var nickname, firstName, lastName string
+// 		if err := rows.Scan(&id, &nickname, &firstName, &lastName); err != nil {
+// 			log.Printf("Row scan error: %v", err)
+// 			continue
+// 		}
+
+// 		_, isOnline := clients[id]
+// 		users = append(users, struct {
+// 			UserID   int    `json:"user_id"`
+// 			Username string `json:"username"`
+// 			FullName string `json:"full_name"`
+// 			Online   bool   `json:"online"`
+// 		}{
+// 			UserID:   id,
+// 			Username: nickname,
+// 			FullName: fmt.Sprintf("%s %s", firstName, lastName),
+// 			Online:   isOnline,
+// 		})
+// 	}
+
+// 	if err := rows.Err(); err != nil {
+// 		log.Printf("Row iteration error: %v", err)
+// 		http.Error(w, `{"error": "Error reading users from database"}`, http.StatusInternalServerError)
+// 		return
+// 	}
+
+// 	w.Header().Set("Content-Type", "application/json")
+// 	json.NewEncoder(w).Encode(users)
+// }
