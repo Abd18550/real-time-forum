@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Forum</title>
+    <title>Forum & Chat</title>
     <link rel="stylesheet" href="/static/css/styles.css">
 </head>
 <body>
@@ -16,7 +16,7 @@
             </form>
         </div>
         {{else}}
-        <h1>Welcome to the Forum</h1>
+        <h1>Welcome to the Forum & Chat Application</h1>
         {{end}}
     </header>
 
@@ -45,24 +45,70 @@
             <button type="submit">Sign Up</button>
             <p>Already have an account? <a href="#" id="switch-to-signin">Sign In</a></p>
         </form>
-
         {{else}}
-        <div id="createPostSection">
-            <h2>Create a Post</h2>
-            <form id="createPostForm">
-                <textarea name="content" placeholder="What's on your mind?" required></textarea>
-                <button type="submit">Post</button>
-            </form>
-        </div>
-        <div id="posts-container">
-            <h2>Recent Posts</h2>
-            {{range .Posts}}
-            <div class="post">
-                <h4>{{.Username}}</h4>
-                <p>{{.Content}}</p>
-                <small>Posted on: {{.Timestamp}}</small>
+        <div id="content-wrapper">
+            <div id="forum-section">
+                <h2>Create a Post</h2>
+                <form id="createPostForm">
+                    <textarea name="content" placeholder="What's on your mind?" required></textarea>
+                    <select name="category" required>
+                        <option value="">Select a category</option>
+                        <option value="General">General</option>
+                        <option value="Sports">Sports</option>
+                        <option value="Technology">Technology</option>
+                        <option value="Entertainment">Entertainment</option>
+                    </select>
+                    <button type="submit">Post</button>
+                </form>
+
+                <h2>Posts</h2>
+                <div id="filter-container">
+                    <div class="categories">
+                        <button class="filter-button active" data-category="all">All Posts</button>
+                        <button class="filter-button" data-category="General">General</button>
+                        <button class="filter-button" data-category="Sports">Sports</button>
+                        <button class="filter-button" data-category="Technology">Technology</button>
+                        <button class="filter-button" data-category="Entertainment">Entertainment</button>
+                    </div>
+                </div>
+                <div id="post-list">
+                    {{if .Posts}}
+                    {{range .Posts}}
+                    <div class="post" data-post-id="{{.ID}}">
+                        <h4>{{.Username}} <small>in <span class="category">{{.Category}}</span></small></h4>
+                        <div class="content">
+                            <p>{{.Content}}</p>
+                        </div>
+                        <small>Posted on: {{.Timestamp}}</small>
+                        <div class="post-actions">
+                            <button class="like-post">{{if .UserLiked}}Unlike{{else}}Like{{end}} ({{.LikeCount}})</button>
+                            {{if .IsOwner}}
+                            <button class="delete-post">Delete</button>
+                            {{end}}
+                        </div>
+                    </div>
+                    {{end}}
+                    {{else}}
+                    <p>No posts yet.</p>
+                    {{end}}
+                </div>
             </div>
-            {{end}}
+
+            <div id="chat-section">
+                <h2>Chat</h2>
+                <div>
+                    <h3>Online Users</h3>
+                    <button onclick="loadOnlineUsers()">Refresh</button>
+                    <select id="online-users">
+                        <option value="" disabled selected>Select a user</option>
+                    </select>
+                </div>
+                <div>
+                    <input type="text" id="chat-message" placeholder="Message">
+                    <button onclick="sendMessage()">Send</button>
+                </div>
+                <pre id="chat-history"></pre>
+            </div>
         </div>
         {{end}}
     </div>

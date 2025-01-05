@@ -6,69 +6,68 @@
 }
 
 body {
-    font-family: 'Roboto', sans-serif;
-    background-color: #f4f6f9;
-    color: #333;
+    font-family: 'Inter', sans-serif;
+    background-color: #f8f9fa;
+    color: #343a40;
     line-height: 1.6;
+    overflow-x: hidden;
 }
 
 /* Header */
 header {
-    background-color: #1e88e5;
+    background-color: #007bff;
     color: white;
-    padding: 20px 0;
+    padding: 20px;
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
 }
 
-header .container {
+header .header-content {
     max-width: 1200px;
-    margin: 0 auto;
+    margin: auto;
     display: flex;
     justify-content: space-between;
     align-items: center;
 }
 
 header h1 {
-    font-size: 1.8rem;
+    font-size: 2rem;
     font-weight: bold;
-}
-
-header form {
-    margin: 0;
 }
 
 header button {
     background-color: white;
-    color: #1e88e5;
+    color: #007bff;
     border: none;
     padding: 10px 20px;
-    font-size: 0.9rem;
+    font-size: 1rem;
     font-weight: bold;
     border-radius: 25px;
     cursor: pointer;
-    transition: background-color 0.3s ease, color 0.3s ease;
+    transition: 0.3s ease;
 }
 
 header button:hover {
     background-color: #e3f2fd;
-    color: #1565c0;
+    color: #0056b3;
 }
 
 /* Main Content */
 #main-content {
     max-width: 900px;
-    margin: 20px auto;
-    padding: 0 15px;
+    margin: 30px auto;
+    padding: 0 20px;
 }
 
-/* Forms */
+/* Form Styles */
 .form {
     background: white;
-    border: 1px solid #ddd;
+    border: 1px solid #ced4da;
     border-radius: 10px;
     padding: 30px 40px;
-    width: 100%;
-    max-width: 400px;
+    max-width: 450px;
     margin: 20px auto;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
     animation: fadeIn 0.5s ease-in-out;
@@ -76,30 +75,29 @@ header button:hover {
 
 .form h2 {
     text-align: center;
-    color: #333;
+    color: #343a40;
     margin-bottom: 20px;
     font-weight: bold;
 }
 
-.form input {
+.form input, .form textarea, .form select {
     width: 100%;
-    border: 1px solid #ddd;
+    border: 1px solid #ced4da;
     border-radius: 8px;
-    padding: 12px 15px;
-    font-size: 1rem;
+    padding: 12px;
     margin-bottom: 15px;
     transition: border-color 0.3s ease;
 }
 
-.form input:focus {
-    border-color: #1e88e5;
+.form input:focus, .form textarea:focus, .form select:focus {
+    border-color: #007bff;
     outline: none;
-    box-shadow: 0 0 5px rgba(30, 136, 229, 0.2);
+    box-shadow: 0 0 5px rgba(0, 123, 255, 0.2);
 }
 
 .form button {
     width: 100%;
-    background-color: #1e88e5;
+    background-color: #007bff;
     color: white;
     border: none;
     padding: 12px 20px;
@@ -107,11 +105,11 @@ header button:hover {
     font-weight: bold;
     border-radius: 8px;
     cursor: pointer;
-    transition: background-color 0.3s ease;
+    transition: 0.3s ease;
 }
 
 .form button:hover {
-    background-color: #1565c0;
+    background-color: #0056b3;
 }
 
 .form p {
@@ -121,7 +119,7 @@ header button:hover {
 }
 
 .form p a {
-    color: #1e88e5;
+    color: #007bff;
     font-weight: bold;
 }
 
@@ -129,91 +127,28 @@ header button:hover {
     text-decoration: underline;
 }
 
-/* Create Post Section */
-#createPostSection {
-    background-color: white;
-    padding: 30px 40px;
-    border-radius: 10px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    margin-bottom: 30px;
-    animation: fadeIn 0.5s ease-in-out;
-}
-
-#createPostSection h2 {
-    text-align: center;
-    color: #333;
-    font-size: 1.5rem;
-    margin-bottom: 20px;
-    font-weight: bold;
-}
-
-#createPostSection form {
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-}
-
-#createPostSection textarea {
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    padding: 15px;
-    font-size: 1rem;
-    resize: none;
-    transition: border-color 0.3s ease;
-}
-
-#createPostSection textarea:focus {
-    border-color: #1e88e5;
-    outline: none;
-    box-shadow: 0 0 5px rgba(30, 136, 229, 0.2);
-}
-
-#createPostSection button {
-    background-color: #1e88e5;
-    color: white;
-    border: none;
-    padding: 12px 20px;
-    font-size: 1rem;
-    font-weight: bold;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: background-color 0.3s ease;
-}
-
-#createPostSection button:hover {
-    background-color: #1565c0;
-}
-
-/* Posts Section */
+/* Post Container */
 #posts-container {
-    background-color: white;
-    padding: 20px 30px;
-    border-radius: 10px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    margin-bottom: 30px;
-    animation: fadeIn 0.5s ease-in-out;
-}
-
-#posts-container h2 {
-    text-align: center;
-    color: #333;
-    font-size: 1.5rem;
-    margin-bottom: 20px;
-    font-weight: bold;
+    margin: 20px 0;
 }
 
 .post {
-    border-bottom: 1px solid #ddd;
-    padding: 20px 0;
-    margin-bottom: 15px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    margin: 20px 0;
+    padding: 20px;
+    border: 1px solid #ced4da;
+    transition: transform 0.2s, box-shadow 0.2s;
 }
 
-.post:last-child {
-    border-bottom: none;
+.post:hover {
+    transform: scale(1.02);
+    box-shadow: 0 6px 10px rgba(0, 0, 0, 0.15);
 }
 
 .post h4 {
-    color: #1e88e5;
+    color: #007bff;
     font-size: 1.2rem;
     margin-bottom: 5px;
     font-weight: bold;
@@ -221,18 +156,95 @@ header button:hover {
 
 .post p {
     margin: 10px 0;
-    color: #555;
+    font-size: 1rem;
+    color: #495057;
 }
 
 .post small {
-    color: #999;
+    display: block;
+    font-size: 0.85rem;
+    color: #868e96;
+    margin-top: 5px;
 }
 
-/* Animations */
+.post-actions {
+    margin-top: 10px;
+    display: flex;
+    gap: 10px;
+}
+
+.post-actions button {
+    background-color: #f1f3f5;
+    color: #007bff;
+    border: 1px solid #007bff;
+    padding: 8px 15px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.post-actions button:hover {
+    background-color: #007bff;
+    color: white;
+}
+
+/* Comments Section */
+.comments-section {
+    margin-top: 20px;
+    padding: 15px;
+    border-top: 1px solid #ced4da;
+}
+
+.comments-section h5 {
+    color: #343a40;
+    font-size: 1.2rem;
+    font-weight: bold;
+}
+
+.comment {
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    padding: 10px;
+    margin: 10px 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.comment p {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #495057;
+}
+
+.comment small {
+    font-size: 0.85rem;
+    color: #868e96;
+}
+
+.comment-actions {
+    margin-top: 5px;
+    display: flex;
+    gap: 10px;
+}
+
+.comment-actions button {
+    background-color: transparent;
+    color: #007bff;
+    border: none;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.comment-actions button:hover {
+    color: #0056b3;
+}
+
+/* Animation */
 @keyframes fadeIn {
     from {
         opacity: 0;
-        transform: translateY(10px);
+        transform: translateY(-10px);
     }
     to {
         opacity: 1;
@@ -240,31 +252,162 @@ header button:hover {
     }
 }
 
-/* Responsive Design */
-@media (max-width: 768px) {
-    header .container {
-        flex-direction: column;
-        text-align: center;
-    }
-
-    #main-content {
-        padding: 10px;
-    }
-
-    #createPostSection,
-    #posts-container {
-        padding: 20px;
-    }
-
-    .form {
-        padding: 20px;
-    }
-}
-
 .hidden {
     display: none;
 }
 
+#createPostSection {
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    margin: 20px 0;
+    padding: 20px;
+}
+
+#createPostSection h2 {
+    color: #007bff;
+    font-size: 1.5rem;
+    margin-bottom: 10px;
+    font-weight: bold;
+    text-align: left;
+}
+
+#createPostForm {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+#createPostForm textarea {
+    width: 100%;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 1rem;
+    color: #343a40;
+    resize: vertical;
+    background-color: #f8f9fa;
+    transition: border-color 0.3s ease;
+}
+
+#createPostForm textarea:focus {
+    border-color: #007bff;
+    outline: none;
+    box-shadow: 0 0 5px rgba(0, 123, 255, 0.2);
+}
+
+#createPostForm select {
+    width: 100%;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 1rem;
+    color: #343a40;
+    background-color: #f8f9fa;
+    transition: border-color 0.3s ease;
+}
+
+#createPostForm select:focus {
+    border-color: #007bff;
+    outline: none;
+    box-shadow: 0 0 5px rgba(0, 123, 255, 0.2);
+}
+
+#createPostForm button {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    padding: 10px;
+    font-size: 1rem;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.3s ease;
+    align-self: flex-start;
+}
+
+#createPostForm button:hover {
+    background-color: #0056b3;
+}
+
+
+/* Comment Form */
+.comment-form {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background-color: #fff;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    padding: 15px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.comment-form textarea {
+    width: 100%;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 1rem;
+    color: #495057;
+    resize: vertical;
+    background-color: #f8f9fa;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.comment-form textarea:focus {
+    border-color: #007bff;
+    outline: none;
+    box-shadow: 0 0 5px rgba(0, 123, 255, 0.2);
+}
+
+.comment-form button {
+    align-self: flex-start;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    font-size: 1rem;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.comment-form button:hover {
+    background-color: #0056b3;
+    transform: scale(1.03);
+}
+
+.comment-form button:active {
+    transform: scale(0.98);
+}
+
+/* Content Box Styling */
+.content {
+    background-color: #f8f9fa;
+    border: 1px solid #ced4da;
+    border-radius: 10px;
+    padding: 15px 20px;
+    margin: 15px 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.content:hover {
+    background-color: #e9ecef;
+    transform: scale(1.02); /* Slight zoom effect on hover */
+}
+
+/* Paragraph Inside Content */
+.content p {
+    font-size: 1rem;
+    color: #495057;
+    line-height: 1.6;
+    margin: 0;
+    word-wrap: break-word; /* Ensures long text wraps nicely */
+}
 
 .message {
     position: fixed;
@@ -279,44 +422,135 @@ header button:hover {
     z-index: 1000;
     opacity: 0.9;
 }
-
 .message.success {
     background-color: #4caf50;
     color: white;
 }
-
 .message.error {
     background-color: #f44336;
     color: white;
 }
 
-/* Style for select (dropdown) */
-.form select {
-    width: 100%; /* Full width to match input fields */
-    border: 1px solid #ddd; /* Same border as input */
-    border-radius: 8px; /* Rounded corners like input */
-    padding: 12px 15px; /* Same padding as input */
-    font-size: 1rem; /* Match font size */
-    color: #333; /* Text color */
-    background-color: white; /* Background color */
-    margin-bottom: 15px; /* Spacing between form elements */
-    transition: border-color 0.3s ease, box-shadow 0.3s ease; /* Smooth focus effect */
+
+.like-button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.2rem;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    gap: 5px;
 }
 
-/* Focus effect for select */
-.form select:focus {
-    border-color: #1e88e5; /* Highlight border color */
-    outline: none; /* Remove default outline */
-    box-shadow: 0 0 5px rgba(30, 136, 229, 0.2); /* Subtle glow */
+.like-button i {
+    transition: color 0.3s;
 }
 
-/* Hover effect for select */
-.form select:hover {
-    border-color: #bbb; /* Slightly darker border */
+.like-button:hover i {
+    color: #007BFF; /* Highlight color on hover */
 }
 
-/* Placeholder styling (first option) */
-.form select option[value=""] {
-    color: #999; /* Gray placeholder text */
+
+#filter-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
 }
 
+.categories {
+    display: flex;
+    gap: 10px;
+}
+
+.filter-button {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.filter-button.active {
+    background-color: #0056b3;
+}
+
+.filter-button:hover {
+    background-color: #0056b3;
+}
+
+/* Sidebar Styles */
+.w3-sidebar {
+    position: fixed;
+    top: 12%;
+    left: 0;
+    height: 100%; /* Full height */
+    width: 250px; /* Adjust width as needed */
+    background-color: #f8f9fa; /* Dark background */
+    color: black; /* White text */
+    overflow-y: auto; /* Scroll if content overflows */
+    padding-top: 20px; /* Space from top */
+    box-shadow: 2px 0 5px rgb(0, 123, 255); /* Add shadow */
+}
+
+.w3-sidebar .w3-bar-item {
+    display: block;
+    padding: 10px 20px;
+    font-size: 16px;
+    color: black;
+    text-decoration: none; /* Remove underline */
+    transition: background-color 0.3s ease; /* Smooth hover effect */
+}
+
+.w3-sidebar .w3-bar-item:hover {
+    background-color: #007bff; /* Lighten background on hover */
+}
+
+.w3-sidebar .w3-bar-item.active {
+    background-color: #007bff; /* Highlight active link */
+    font-weight: bold;
+}
+
+/* Main Content Adjustment */
+#main-content {
+    margin-left: 250px; /* Same as sidebar width */
+    padding: 20px;
+}
+
+/* Responsive Sidebar */
+@media (max-width: 768px) {
+    .w3-sidebar {
+        width: 100%; /* Full-width on smaller screens */
+        position: static; /* Allow inline stacking */
+    }
+
+    #main-content {
+        margin-left: 0; /* Reset margin */
+    }
+}
+
+#w3-sidebar h2 {
+    color: #007bff;
+    font-size: 1.5rem;
+    margin-bottom: 10px;
+    font-weight: bold;
+    text-align: left;
+}
+
+
+
+
+.online {
+    color: green;
+    font-weight: bold;
+}
+
+.offline {
+    color: red;
+    font-weight: normal;
+}
