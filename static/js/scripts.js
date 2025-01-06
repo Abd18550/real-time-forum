@@ -133,9 +133,7 @@ async function fetchUsers() {
         const userSidebar = document.getElementById("user-list");
 
         // Clear existing users
-        while (userSidebar.firstChild) {
-            userSidebar.removeChild(userSidebar.firstChild);
-        }
+        userSidebar.innerHTML = "";
 
         // Dynamically create and append users
         users.forEach(user => {
@@ -158,62 +156,77 @@ async function fetchUsers() {
             userElement.appendChild(statusCircle);
             userElement.appendChild(nameElement);
 
-            // Add event listener for popup
-            userElement.addEventListener("click", () => openNotePopup(fullName));
+            // Add event listener for opening the chat
+            userElement.addEventListener("click", () => openNotePopup(user.user_id, fullName));
 
             // Append the user div to the sidebar
             userSidebar.appendChild(userElement);
         });
     } catch (error) {
         console.error("Error fetching users:", error);
-
-        // Clear existing users and show an error message
-        const userSidebar = document.getElementById("user-list");
-        while (userSidebar.firstChild) {
-            userSidebar.removeChild(userSidebar.firstChild);
-        }
-
-        const errorMessage = document.createElement("div");
-        errorMessage.classList.add("error-message");
-        errorMessage.textContent = "Failed to load user list. Please try again later.";
-        userSidebar.appendChild(errorMessage);
     }
 }
 
-// Function to open the popup
-function openNotePopup(userName) {
-    // Create a modal overlay
-    const modalOverlay = document.createElement("div");
-    modalOverlay.classList.add("modal-overlay");
 
-    // Create the popup content
-    const modalContent = document.createElement("div");
-    modalContent.classList.add("modal-content");
-    modalContent.innerHTML = `
-        <h3>Notes for ${userName}</h3>
-        <textarea placeholder="Write your notes here..." class="note-textarea"></textarea>
-        <div class="modal-buttons">
-            <button class="save-button">Save</button>
-            <button class="close-button">Close</button>
+// Function to open the popup
+async function openNotePopup(userID, userName) {
+    const existingPopup = document.querySelector(`.chat-popup[data-user-id="${userID}"]`);
+    if (existingPopup) {
+        existingPopup.classList.remove("hidden");
+        return;
+    }
+
+    const popup = document.createElement("div");
+    popup.classList.add("chat-popup");
+    popup.setAttribute("data-user-id", userID);
+
+    popup.innerHTML = `
+        <div class="chat-popup-header">
+            <h3>Chat with ${userName}</h3>
+            <button class="close-popup">X</button>
+        </div>
+        <div class="chat-popup-messages" id="chat-messages-${userID}" style="overflow-y: auto; height: 300px;"></div>
+        <div class="chat-popup-input">
+            <input type="text" placeholder="Type your message..." id="chat-input-${userID}">
+            <button id="send-message-${userID}">Send</button>
         </div>
     `;
 
-    // Append the modal content to the overlay
-    modalOverlay.appendChild(modalContent);
-    document.body.appendChild(modalOverlay);
+    document.getElementById("chat-popups-container").appendChild(popup);
 
-    // Add event listener for close button
-    modalContent.querySelector(".close-button").addEventListener("click", () => {
-        document.body.removeChild(modalOverlay);
-    });
+    popup.querySelector(".close-popup").addEventListener("click", () => popup.remove());
 
-    // Add functionality for the save button
-    modalContent.querySelector(".save-button").addEventListener("click", () => {
-        const notes = modalContent.querySelector(".note-textarea").value;
-        console.log(`Notes for ${userName}:`, notes); // Save the notes or send them to a server
-        document.body.removeChild(modalOverlay);
-    });
+    // Fetch messages
+    try {
+        const response = await fetch(`/fetch-chat?sender_id=${getCookie("user_id")}&receiver_id=${userID}`);
+        const messages = await response.json();
+
+        const chatMessagesDiv = document.getElementById(`chat-messages-${userID}`);
+        chatMessagesDiv.innerHTML = ""; // Clear previous messages
+
+        messages.forEach(msg => {
+            const messageDiv = document.createElement("div");
+            messageDiv.classList.add("chat-message", msg.sender_id == getCookie("user_id") ? "sent" : "received");
+
+            // Add content and timestamp
+            messageDiv.innerHTML = `
+                <p>${msg.content}</p>
+                <small>${msg.timestamp}</small>
+            `;
+
+            chatMessagesDiv.appendChild(messageDiv);
+        });
+
+        chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight; // Scroll to the bottom
+    } catch (error) {
+        console.error("Error fetching chat messages:", error);
+    }
+
+    document.getElementById(`send-message-${userID}`).onclick = () => sendChatMessage(userID);
 }
+
+
+
 
 
 fetchUsers(); // Call the function to populate the user list
@@ -471,75 +484,127 @@ function getCookie(name) {
     return null;
 }
 
+//let socket;
+
 let socket;
 
 function connectWebSocket() {
-    const userID = getCookie("user_id"); // Fetch user_id from cookies
+    const userID = getCookie("user_id"); // Replace with the actual logic for fetching user ID
     if (!userID) {
-        console.error("User ID not found in cookies. Ensure you are logged in.");
+        console.error("User ID not found. Ensure the user is logged in.");
         return;
     }
 
     const wsUrl = `ws://localhost:8080/ws?user_id=${userID}`;
-    console.log('Connecting to WebSocket:', wsUrl); // Debug log
+    console.log(`Connecting to WebSocket at ${wsUrl}`);
+    socket = new WebSocket(wsUrl);
 
-    const socket = new WebSocket(wsUrl);
-
-    socket.onopen = function () {
-        console.log('WebSocket connection opened');
-    };
+    socket.onopen = () => console.log("WebSocket connection opened.");
 
     socket.onmessage = function (event) {
         const message = JSON.parse(event.data);
-        console.log('Received message:', message);
-
-        const chatHistory = document.getElementById('chat-history');
-        if (chatHistory) {
-            chatHistory.innerText += `From User ${message.sender_id}: ${message.content}\n`;
+    
+        // Identify the chat window for the sender
+        const chatMessagesDiv = document.getElementById(`chat-messages-${message.sender_id}`);
+        if (chatMessagesDiv) {
+            const messageDiv = document.createElement("div");
+            messageDiv.classList.add("chat-message", "received");
+    
+            // Add content and timestamp
+            messageDiv.innerHTML = `
+                <p>${message.content}</p>
+                <small>${message.timestamp}</small>
+            `;
+    
+            chatMessagesDiv.appendChild(messageDiv);
+    
+            // Scroll to the latest message
+            chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
         }
     };
+    
 
-    socket.onclose = function () {
-        console.log('WebSocket connection closed. Attempting to reconnect...');
-        setTimeout(connectWebSocket, 5000); // Reconnect logic
-    };
+    socket.onclose = () => console.log("WebSocket connection closed.");
 
-    socket.onerror = function (error) {
-        console.error('WebSocket error:', error);
-    };
+    socket.onerror = (error) => console.error("WebSocket error:", error);
+}
+
+// Initialize WebSocket connection on page load
+window.onload = connectWebSocket;
+
+
+
+
+function sendChatMessage(receiverID) {
+    const messageInput = document.getElementById(`chat-input-${receiverID}`);
+    const message = messageInput.value;
+
+    if (!message) {
+        alert("Message cannot be empty.");
+        return;
+    }
+
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+        alert("WebSocket connection is not open.");
+        return;
+    }
+
+    // Send the message via WebSocket
+    socket.send(JSON.stringify({
+        receiver_id: receiverID,
+        content: message,
+    }));
+
+    // Format timestamp for sent message
+    const now = new Date();
+    const formattedTimestamp = now.toLocaleString("en-IL", {
+        timeZone: "Asia/Jerusalem",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+    }).replace(",", ""); // Remove the comma in some locales
+    //06/01/2025 04:25:12   2025-01-06 04:25
+    // 2025-01-06 04:25
+    const finalTime = convertDateFormat(formattedTimestamp);
+
+    // Display the message immediately in the chat
+    const chatMessagesDiv = document.getElementById(`chat-messages-${receiverID}`);
+    const messageDiv = document.createElement("div");
+    messageDiv.classList.add("chat-message", "sent");
+
+    messageDiv.innerHTML = `
+        <p>${message}</p>
+        <small>${finalTime}</small>
+    `;
+
+    chatMessagesDiv.appendChild(messageDiv);
+
+    // Scroll to the latest message
+    chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
+
+    // Clear the input field
+    messageInput.value = "";
+}
+
+function convertDateFormat(dateString) {
+    // Split the input into date and time components
+    const [datePart, timePart] = dateString.split(" ");
+
+    // Reorder the date part from "DD/MM/YYYY" to "YYYY-MM-DD"
+    const [day, month, year] = datePart.split("/");
+    const formattedDate = `${year}-${month}-${day}`;
+
+    // Combine the reformatted date with the time
+    return `${formattedDate} ${timePart}`;
 }
 
 
 
-// Initialize WebSocket connection on page load
-window.onload = function () {
-    connectWebSocket();
-};
 
-
-
-
-
-        function sendMessage() {
-            const receiverID = document.getElementById('online-users').value;
-            const message = document.getElementById('chat-message').value;
-
-            if (!receiverID || !message) {
-                alert('Please select a user and write a message.');
-                return;
-            }
-
-            if (!socket || socket.readyState !== WebSocket.OPEN) {
-                alert('WebSocket connection is not open.');
-                return;
-            }
-
-            socket.send(JSON.stringify({
-                receiver_id: parseInt(receiverID, 10),
-                content: message
-            }));
-
-            document.getElementById('chat-message').value = '';
-        }
-
-   
+        
+        
+        
+        

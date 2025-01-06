@@ -46,6 +46,9 @@
             <p>Already have an account? <a href="#" id="switch-to-signin">Sign In</a></p>
         </form>
         {{else}}
+        <div id="chat-popups-container"></div>
+
+        
         <div class="w3-sidebar w3-bar-block" id="w3-sidebar" style="width: 12%;">
             <h2>Messages</h2>
             <div id="user-list">
@@ -123,21 +126,6 @@
                 </div>
             </div>
 
-            <div id="chat-section">
-                <h2>Chat</h2>
-                <div>
-                    <h3>Online Users</h3>
-                    <button onclick="loadOnlineUsers()">Refresh</button>
-                    <select id="online-users">
-                        <option value="" disabled selected>Select a user</option>
-                    </select>
-                </div>
-                <div>
-                    <input type="text" id="chat-message" placeholder="Message">
-                    <button onclick="sendMessage()">Send</button>
-                </div>
-                <pre id="chat-history"></pre>
-            </div>
         </div>
         {{end}}
     </div>

@@ -145,6 +145,7 @@ func main() {
 	http.HandleFunc("/like-comment", likeComment)
 	http.HandleFunc("/fetch-users", fetchUsersExceptCurrentHandler)
 	//http.HandleFunc("/all-users", fetchAllUsersHandler)
+	http.HandleFunc("/fetch-chat", fetchChatHandler)
 
 	http.HandleFunc("/online-users", onlineUsersHandler)
 	http.HandleFunc("/ws", websocketHandler)
@@ -535,9 +536,7 @@ func fetchUsersExceptCurrentHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
-	var users []struct {
-		FullName string `json:"full_name"`
-	}
+	var users []map[string]interface{}
 
 	for rows.Next() {
 		var userid int
@@ -550,11 +549,12 @@ func fetchUsersExceptCurrentHandler(w http.ResponseWriter, r *http.Request) {
 		if isOnline {
 			status = "(Online)"
 		}
-		users = append(users, struct {
-			FullName string `json:"full_name"`
-		}{
-			FullName: fmt.Sprintf("%s %s %s", firstName, lastName, status),
+
+		users = append(users, map[string]interface{}{
+			"user_id":   userid,
+			"full_name": fmt.Sprintf("%s %s %s", firstName, lastName, status),
 		})
+
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -566,34 +566,27 @@ func websocketHandler(w http.ResponseWriter, r *http.Request) {
 	userIDStr := r.URL.Query().Get("user_id")
 	userID, err := strconv.Atoi(userIDStr)
 	if err != nil || userID <= 0 {
-		log.Printf("Invalid user_id: %s\n", userIDStr) // Debug log
-		http.Error(w, "Invalid user_id", http.StatusBadRequest)
+		http.Error(w, "Invalid user ID", http.StatusBadRequest)
 		return
 	}
 
-	log.Printf("WebSocket connection attempt for user_id: %d\n", userID) // Debug log
-
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
-		log.Printf("Failed to upgrade connection: %v\n", err) // Debug log
-		http.Error(w, "Could not open websocket connection", http.StatusBadRequest)
+		http.Error(w, "Could not open WebSocket connection", http.StatusBadRequest)
 		return
 	}
 
 	mu.Lock()
 	clients[userID] = conn
-	log.Printf("User %d connected via WebSocket. Total online: %d\n", userID, len(clients)) // Debug log
 	mu.Unlock()
 
 	defer func() {
 		mu.Lock()
 		delete(clients, userID)
-		log.Printf("User %d disconnected. Total online: %d\n", userID, len(clients)) // Debug log
 		mu.Unlock()
 		conn.Close()
 	}()
 
-	// Handle messages here
 	for {
 		var msg struct {
 			ReceiverID int    `json:"receiver_id"`
@@ -601,8 +594,26 @@ func websocketHandler(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if err := conn.ReadJSON(&msg); err != nil {
-			log.Printf("Error reading message from user %d: %v\n", userID, err) // Debug log
 			return
+		}
+
+		// Save the message in the database
+		_, err := db.Exec("INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)", userID, msg.ReceiverID, msg.Content)
+		if err != nil {
+			log.Printf("Error saving message: %v", err)
+			continue
+		}
+
+		// Forward the message to the receiver if they're connected
+		if receiverConn, ok := clients[msg.ReceiverID]; ok {
+			err := receiverConn.WriteJSON(map[string]interface{}{
+				"sender_id": userID,
+				"content":   msg.Content,
+				"timestamp": time.Now().Format("2006-01-02 15:04:05"),
+			})
+			if err != nil {
+				log.Printf("Error sending message to receiver: %v", err)
+			}
 		}
 	}
 }
@@ -706,3 +717,57 @@ func onlineUsersHandler(w http.ResponseWriter, r *http.Request) {
 // 	w.Header().Set("Content-Type", "application/json")
 // 	json.NewEncoder(w).Encode(users)
 // }
+
+func fetchChatHandler(w http.ResponseWriter, r *http.Request) {
+	senderID := r.URL.Query().Get("sender_id")
+	receiverID := r.URL.Query().Get("receiver_id")
+
+	if senderID == "" || receiverID == "" {
+		http.Error(w, "Missing sender_id or receiver_id", http.StatusBadRequest)
+		return
+	}
+
+	rows, err := db.Query(`
+        SELECT sender_id, receiver_id, content, timestamp
+        FROM messages
+        WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)
+        ORDER BY timestamp ASC
+    `, senderID, receiverID, receiverID, senderID)
+
+	if err != nil {
+		http.Error(w, "Error fetching messages", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	location, err := time.LoadLocation("Asia/Jerusalem")
+	if err != nil {
+		http.Error(w, "Error loading timezone", http.StatusInternalServerError)
+		return
+	}
+
+	var messages []map[string]interface{}
+	for rows.Next() {
+		var senderID, receiverID int
+		var content string
+		var timestamp time.Time
+
+		if err := rows.Scan(&senderID, &receiverID, &content, &timestamp); err != nil {
+			http.Error(w, "Error scanning messages", http.StatusInternalServerError)
+			return
+		}
+
+		// Convert timestamp to Israel time
+		israelTime := timestamp.In(location).Format("2006-01-02 15:04")
+
+		messages = append(messages, map[string]interface{}{
+			"sender_id":   senderID,
+			"receiver_id": receiverID,
+			"content":     content,
+			"timestamp":   israelTime,
+		})
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(messages)
+}

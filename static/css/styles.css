@@ -666,3 +666,100 @@ header button:hover {
 .close-button:hover {
     background-color: darkred;
 }
+
+
+.chat-popup {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 300px;
+    background: #fff;
+    border: 1px solid #ccc;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    z-index: 1000;
+}
+
+.chat-popup-header {
+    background: #007bff;
+    color: #fff;
+    padding: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.chat-popup-header h3 {
+    margin: 0;
+}
+
+.chat-popup-messages {
+    padding: 10px;
+    background: #f9f9f9;
+    height: 300px;
+    overflow-y: auto;
+}
+
+.chat-message {
+    margin: 5px 0;
+    padding: 10px;
+    border-radius: 10px;
+    max-width: 70%;
+    word-wrap: break-word;
+}
+
+.chat-message.sent {
+    background: #007bff;
+    color: #fff;
+    margin-left: auto;
+    text-align: right;
+}
+
+.chat-message.received {
+    background: #e5e5ea;
+    color: #000;
+    margin-right: auto;
+    text-align: left;
+}
+
+.chat-popup-input {
+    display: flex;
+    padding: 10px;
+    background: #fff;
+}
+
+.chat-popup-input input {
+    flex: 1;
+    padding: 5px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+.chat-popup-input button {
+    margin-left: 5px;
+    padding: 5px 10px;
+    background: #007bff;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.chat-message p {
+    margin: 0;
+}
+
+.chat-message small {
+    display: block;
+    font-size: 0.8em;
+    color: #666; /* Lighter color for the timestamp */
+    margin-top: 5px;
+    text-align: right; /* Align the timestamp to the right */
+}
+
+.chat-message.sent small {
+    text-align: right; /* Sent messages timestamp alignment */
+}
+
+.chat-message.received small {
+    text-align: left; /* Received messages timestamp alignment */
+}
