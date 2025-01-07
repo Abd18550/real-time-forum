@@ -57,7 +57,7 @@ header button:hover {
 /* Main Content */
 #main-content {
     max-width: 900px;
-    margin: 30px auto;
+    margin: auto;
     padding: 0 20px;
 }
 
@@ -409,6 +409,10 @@ header button:hover {
     word-wrap: break-word; /* Ensures long text wraps nicely */
 }
 
+#content-wrapper{
+    padding-top: 20px;
+}
+
 .message {
     position: fixed;
     top: 20px;
@@ -487,7 +491,6 @@ header button:hover {
 /* Sidebar Styles */
 .w3-sidebar {
     position: fixed;
-    top: 12%;
     left: 0;
     height: 100%; /* Full height */
     width: 250px; /* Adjust width as needed */
@@ -517,10 +520,9 @@ header button:hover {
 }
 
 /* Main Content Adjustment */
-#main-content {
-    margin-left: 250px; /* Same as sidebar width */
+/* #main-content {
     padding: 20px;
-}
+} */
 
 /* Responsive Sidebar */
 @media (max-width: 768px) {
@@ -763,3 +765,5 @@ header button:hover {
 .chat-message.received small {
     text-align: left; /* Received messages timestamp alignment */
 }
+
+
