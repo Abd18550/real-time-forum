@@ -229,7 +229,14 @@ func signupHandler(w http.ResponseWriter, r *http.Request) {
 			writeJSONResponse(w, "error", "Nickname or Email already exists", "")
 			return
 		}
+		var userID int
+		err = db.QueryRow("SELECT id FROM users WHERE nickname = ?", user.Nickname).Scan(&userID)
+		if err != nil {
+			writeJSONResponse(w, "error", "Failed to retrieve user ID", "")
+			return
+		}
 
+		// Set cookies for the session
 		http.SetCookie(w, &http.Cookie{
 			Name:    "session_user",
 			Value:   user.Nickname,
@@ -237,7 +244,22 @@ func signupHandler(w http.ResponseWriter, r *http.Request) {
 			Path:    "/",
 		})
 
-		writeJSONResponse(w, "success", "Signup successful", user.Nickname)
+		http.SetCookie(w, &http.Cookie{
+			Name:    "user_id",
+			Value:   strconv.Itoa(userID), // Convert the user ID to a string
+			Expires: time.Now().Add(1 * time.Hour),
+			Path:    "/",
+		})
+
+		log.Printf("Sign-In successful for user ID=%d\n", userID)
+
+		// Respond with JSON success message
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"status":  "success",
+			"user_id": userID,
+			"message": "Login successful",
+		})
 	}
 }
 
