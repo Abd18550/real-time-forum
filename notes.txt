@@ -1,2 +1,22 @@
-<p>Don't have an account? <a href="#" id="switch-to-signup">Sign Up</a></p>
-<p>Already have an account? <a href="#" id="switch-to-signin">Sign In</a></p>
+query := `
+        SELECT 
+            m.sender_id, 
+            m.receiver_id, 
+            MAX(m.timestamp) AS last_message_timestamp
+        FROM 
+            messages m
+        GROUP BY 
+            m.sender_id, 
+            m.receiver_id
+        ORDER BY 
+            last_message_timestamp DESC;
+    `
+
+	rows1, err := db.Query(query)
+	if err != nil {
+		http.Error(w, "Error fetching recent messages", http.StatusInternalServerError)
+		log.Println("Query error:", err)
+		return
+	}
+	defer rows1.Close()
+	log.Println("ids:", rows1)

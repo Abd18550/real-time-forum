@@ -222,8 +222,13 @@ async function openNotePopup(userID, userName) {
         console.error("Error fetching chat messages:", error);
     }
 
-    document.getElementById(`send-message-${userID}`).onclick = () => sendChatMessage(userID);
+    document.getElementById(`send-message-${userID}`).onclick = () => {
+        sendChatMessage(userID);
+        fetchUsers();
+    };
+    
 }
+
 
 
 

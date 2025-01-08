@@ -147,7 +147,7 @@ func main() {
 	//http.HandleFunc("/all-users", fetchAllUsersHandler)
 	http.HandleFunc("/fetch-chat", fetchChatHandler)
 
-	http.HandleFunc("/online-users", onlineUsersHandler)
+	//http.HandleFunc("/online-users", onlineUsersHandler)
 	http.HandleFunc("/ws", websocketHandler)
 
 	http.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
@@ -546,11 +546,84 @@ func fetchUsersExceptCurrentHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var userID int
+	err = db.QueryRow("SELECT id FROM users WHERE nickname = ?", username).Scan(&userID)
+	if err != nil {
+		writeJSONResponse(w, "error", "Failed to retrieve user ID", "")
+		return
+	}
+
+	query := `
+    SELECT 
+        m.sender_id, 
+        m.receiver_id, 
+        MAX(m.timestamp) AS last_message_timestamp
+    FROM 
+        messages m
+    WHERE 
+        m.sender_id = ? OR m.receiver_id = ?
+    GROUP BY 
+        m.sender_id, 
+        m.receiver_id
+    ORDER BY 
+        last_message_timestamp DESC;
+`
+
+	rows1, err := db.Query(query, userID, userID)
+	if err != nil {
+		http.Error(w, "Error fetching recent messages", http.StatusInternalServerError)
+		log.Println("Query error:", err)
+		return
+	}
+	defer rows1.Close()
+
+	IsIncluded := make(map[int]bool)
+	//var IdsInOreder []int
+	var users []map[string]interface{}
+	for rows1.Next() {
+		var senderId, receiverId int
+		var lastMessageTimestamp sql.NullString
+
+		if err := rows1.Scan(&senderId, &receiverId, &lastMessageTimestamp); err != nil {
+			log.Println("Row scan error:", err)
+			continue
+		}
+
+		var otherOne int
+		var firstName string
+		var lastName string
+		if senderId == userID {
+			otherOne = receiverId
+		} else if receiverId == userID {
+			otherOne = senderId
+		} else {
+			continue
+		}
+		if !IsIncluded[otherOne] {
+			err = db.QueryRow("SELECT first_name, last_name FROM users WHERE id = ?", otherOne).Scan(&firstName, &lastName)
+			if err != nil {
+				writeJSONResponse(w, "error", "Failed to retrieve user ID", "")
+				return
+			}
+			var status string
+			_, isOnline := clients[otherOne]
+			if isOnline {
+				status = "(Online)"
+			}
+			users = append(users, map[string]interface{}{
+				"user_id":   otherOne,
+				"full_name": fmt.Sprintf("%s %s %s", firstName, lastName, status),
+			})
+			IsIncluded[otherOne] = true
+
+		}
+	}
+
 	rows, err := db.Query(`
 		SELECT id, first_name, last_name
 		FROM users
 		WHERE nickname != ?
-		ORDER BY id, first_name, last_name
+		ORDER BY first_name ASC, last_name ASC;
 	`, username)
 	if err != nil {
 		http.Error(w, "Error fetching users", http.StatusInternalServerError)
@@ -558,25 +631,24 @@ func fetchUsersExceptCurrentHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
-	var users []map[string]interface{}
-
 	for rows.Next() {
 		var userid int
 		var firstName, lastName string
 		if err := rows.Scan(&userid, &firstName, &lastName); err != nil {
 			continue
 		}
-		var status string
-		_, isOnline := clients[userid]
-		if isOnline {
-			status = "(Online)"
+		if !IsIncluded[userid] {
+			var status string
+			_, isOnline := clients[userid]
+			if isOnline {
+				status = "(Online)"
+			}
+
+			users = append(users, map[string]interface{}{
+				"user_id":   userid,
+				"full_name": fmt.Sprintf("%s %s %s", firstName, lastName, status),
+			})
 		}
-
-		users = append(users, map[string]interface{}{
-			"user_id":   userid,
-			"full_name": fmt.Sprintf("%s %s %s", firstName, lastName, status),
-		})
-
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -640,38 +712,38 @@ func websocketHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func onlineUsersHandler(w http.ResponseWriter, r *http.Request) {
-	var online []map[string]interface{}
-	mu.Lock()
-	defer mu.Unlock()
+// func onlineUsersHandler(w http.ResponseWriter, r *http.Request) {
+// 	var online []map[string]interface{}
+// 	mu.Lock()
+// 	defer mu.Unlock()
 
-	fmt.Println("Fetching online users...") // Debug log
+// 	fmt.Println("Fetching online users...") // Debug log
 
-	for userID, conn := range clients {
-		if conn == nil {
-			fmt.Printf("User %d has a nil WebSocket connection\n", userID)
-			continue
-		}
-		var username string
-		err := db.QueryRow("SELECT nickname FROM users WHERE id = ?", userID).Scan(&username)
-		if err != nil {
-			fmt.Printf("Error fetching username for userID %d: %v\n", userID, err)
-			continue
-		}
-		fmt.Printf("UserID: %d, Username: %s is online\n", userID, username) // Debug log
-		online = append(online, map[string]interface{}{
-			"user_id":  userID,
-			"username": username,
-		})
-	}
+// 	for userID, conn := range clients {
+// 		if conn == nil {
+// 			fmt.Printf("User %d has a nil WebSocket connection\n", userID)
+// 			continue
+// 		}
+// 		var username string
+// 		err := db.QueryRow("SELECT nickname FROM users WHERE id = ?", userID).Scan(&username)
+// 		if err != nil {
+// 			fmt.Printf("Error fetching username for userID %d: %v\n", userID, err)
+// 			continue
+// 		}
+// 		fmt.Printf("UserID: %d, Username: %s is online\n", userID, username) // Debug log
+// 		online = append(online, map[string]interface{}{
+// 			"user_id":  userID,
+// 			"username": username,
+// 		})
+// 	}
 
-	if len(online) == 0 {
-		fmt.Println("No online users found")
-	}
+// 	if len(online) == 0 {
+// 		fmt.Println("No online users found")
+// 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(online)
-}
+// 	w.Header().Set("Content-Type", "application/json")
+// 	json.NewEncoder(w).Encode(online)
+// }
 
 // func fetchAllUsersHandler(w http.ResponseWriter, r *http.Request) {
 // 	log.Println("Fetching all users...") // Log start of request
