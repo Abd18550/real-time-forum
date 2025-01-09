@@ -98,7 +98,7 @@ document.addEventListener("DOMContentLoaded", () => {
             displayMessage("An error occurred during Sign-In.", "error");
         }
     });
-}
+    }
 
     // Handle Sign-Out
     const signOutForm = document.querySelector("form[action='/signout']");
@@ -124,146 +124,146 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-// Fetch Users
-async function fetchUsers() {
-    try {
-        const response = await fetch("/fetch-users");
-        const users = await response.json();
+    // Fetch Users
+    async function fetchUsers() {
+        try {
+            const response = await fetch("/fetch-users");
+            const users = await response.json();
 
-        const userSidebar = document.getElementById("user-list");
+            const userSidebar = document.getElementById("user-list");
 
-        // Clear existing users
-        userSidebar.innerHTML = "";
+            // Clear existing users
+            userSidebar.innerHTML = "";
 
-        // Dynamically create and append users
-        users.forEach(user => {
-            const isOnline = user.full_name.includes("(Online)");
-            const fullName = isOnline ? user.full_name.replace(" (Online)", "") : user.full_name;
-            const unRead = user.unread_mes
-            // Create the user div
-            const userElement = document.createElement("div");
-            userElement.classList.add("user");
+            // Dynamically create and append users
+            users.forEach(user => {
+                const isOnline = user.full_name.includes("(Online)");
+                const fullName = isOnline ? user.full_name.replace(" (Online)", "") : user.full_name;
+                const unRead = user.unread_mes
+                // Create the user div
+                const userElement = document.createElement("div");
+                userElement.classList.add("user");
 
-            // Create the status circle
-            const statusCircle = document.createElement("span");
-            statusCircle.classList.add("status-circle", isOnline ? "online" : "offline");
+                // Create the status circle
+                const statusCircle = document.createElement("span");
+                statusCircle.classList.add("status-circle", isOnline ? "online" : "offline");
 
-            // Create the name element
-            const nameElement = document.createElement("span");
-            nameElement.textContent = fullName;
+                // Create the name element
+                const nameElement = document.createElement("span");
+                nameElement.textContent = fullName;
 
-            
-            // Append the status circle and name to the user div
-            userElement.appendChild(statusCircle);
-            userElement.appendChild(nameElement);
-            if (unRead > 0) {
-                const unreadBadge = document.createElement("span");
-                unreadBadge.classList.add("unread-badge");
-                unreadBadge.textContent = unRead;
-                userElement.appendChild(unreadBadge);
-            }
+                
+                // Append the status circle and name to the user div
+                userElement.appendChild(statusCircle);
+                userElement.appendChild(nameElement);
+                if (unRead > 0) {
+                    const unreadBadge = document.createElement("span");
+                    unreadBadge.classList.add("unread-badge");
+                    unreadBadge.textContent = unRead;
+                    userElement.appendChild(unreadBadge);
+                }
 
-            // Add event listener for opening the chat
-            userElement.addEventListener("click", async () => {
-                openNotePopup(user.user_id, fullName);
+                // Add event listener for opening the chat
+                userElement.addEventListener("click", async () => {
+                    openNotePopup(user.user_id, fullName);
 
-                // Mark messages as read
-                fetch("/mark-messages-read", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({
-                        sender_id: user.user_id,
-                        receiver_id: user.owner_id, 
-                    }),
-                })
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error("Failed to mark messages as read");
-                    }
-                    console.log("Messages marked as read");
-                    fetchUsers();
-                })
-                .catch(error => console.error("Error:", error));
+                    // Mark messages as read
+                    fetch("/mark-messages-read", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({
+                            sender_id: user.user_id,
+                            receiver_id: user.owner_id, 
+                        }),
+                    })
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error("Failed to mark messages as read");
+                        }
+                        console.log("Messages marked as read");
+                        fetchUsers();
+                    })
+                    .catch(error => console.error("Error:", error));
+                });
+
+                // Append the user div to the sidebar
+                userSidebar.appendChild(userElement);
+            });
+        } catch (error) {
+            console.error("Error fetching users:", error);
+        }
+    }
+
+
+    // Function to open the popup
+    async function openNotePopup(userID, userName) {
+        const existingPopup = document.querySelector(`.chat-popup[data-user-id="${userID}"]`);
+        if (existingPopup) {
+            existingPopup.classList.remove("hidden");
+            return;
+        }
+
+        const popup = document.createElement("div");
+        popup.classList.add("chat-popup");
+        popup.setAttribute("data-user-id", userID);
+
+        popup.innerHTML = `
+            <div class="chat-popup-header">
+                <h3>Chat with ${userName}</h3>
+                <button class="close-popup">X</button>
+            </div>
+            <div class="chat-popup-messages" id="chat-messages-${userID}" style="overflow-y: auto; height: 300px;"></div>
+            <div class="chat-popup-input">
+                <input type="text" placeholder="Type your message..." id="chat-input-${userID}">
+                <button id="send-message-${userID}">Send</button>
+            </div>
+        `;
+
+        document.getElementById("chat-popups-container").appendChild(popup);
+
+        popup.querySelector(".close-popup").addEventListener("click", () => popup.remove());
+
+        // Fetch messages
+        try {
+            const response = await fetch(`/fetch-chat?sender_id=${getCookie("user_id")}&receiver_id=${userID}`);
+            const messages = await response.json();
+
+            const chatMessagesDiv = document.getElementById(`chat-messages-${userID}`);
+            chatMessagesDiv.innerHTML = ""; // Clear previous messages
+
+            messages.forEach(msg => {
+                const messageDiv = document.createElement("div");
+                messageDiv.classList.add("chat-message", msg.sender_id == getCookie("user_id") ? "sent" : "received");
+
+                // Add content and timestamp
+                messageDiv.innerHTML = `
+                    <p>${msg.content}</p>
+                    <small>${msg.timestamp}</small>
+                `;
+
+                chatMessagesDiv.appendChild(messageDiv);
             });
 
-            // Append the user div to the sidebar
-            userSidebar.appendChild(userElement);
-        });
-    } catch (error) {
-        console.error("Error fetching users:", error);
-    }
-}
+            chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight; // Scroll to the bottom
+        } catch (error) {
+            console.error("Error fetching chat messages:", error);
+        }
 
-
-// Function to open the popup
-async function openNotePopup(userID, userName) {
-    const existingPopup = document.querySelector(`.chat-popup[data-user-id="${userID}"]`);
-    if (existingPopup) {
-        existingPopup.classList.remove("hidden");
-        return;
+        document.getElementById(`send-message-${userID}`).onclick = () => {
+            sendChatMessage(userID);
+            fetchUsers();
+        };
+        
     }
 
-    const popup = document.createElement("div");
-    popup.classList.add("chat-popup");
-    popup.setAttribute("data-user-id", userID);
-
-    popup.innerHTML = `
-        <div class="chat-popup-header">
-            <h3>Chat with ${userName}</h3>
-            <button class="close-popup">X</button>
-        </div>
-        <div class="chat-popup-messages" id="chat-messages-${userID}" style="overflow-y: auto; height: 300px;"></div>
-        <div class="chat-popup-input">
-            <input type="text" placeholder="Type your message..." id="chat-input-${userID}">
-            <button id="send-message-${userID}">Send</button>
-        </div>
-    `;
-
-    document.getElementById("chat-popups-container").appendChild(popup);
-
-    popup.querySelector(".close-popup").addEventListener("click", () => popup.remove());
-
-    // Fetch messages
-    try {
-        const response = await fetch(`/fetch-chat?sender_id=${getCookie("user_id")}&receiver_id=${userID}`);
-        const messages = await response.json();
-
-        const chatMessagesDiv = document.getElementById(`chat-messages-${userID}`);
-        chatMessagesDiv.innerHTML = ""; // Clear previous messages
-
-        messages.forEach(msg => {
-            const messageDiv = document.createElement("div");
-            messageDiv.classList.add("chat-message", msg.sender_id == getCookie("user_id") ? "sent" : "received");
-
-            // Add content and timestamp
-            messageDiv.innerHTML = `
-                <p>${msg.content}</p>
-                <small>${msg.timestamp}</small>
-            `;
-
-            chatMessagesDiv.appendChild(messageDiv);
-        });
-
-        chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight; // Scroll to the bottom
-    } catch (error) {
-        console.error("Error fetching chat messages:", error);
-    }
-
-    document.getElementById(`send-message-${userID}`).onclick = () => {
-        sendChatMessage(userID);
-        fetchUsers();
-    };
-    
-}
 
 
 
 
 
-
-fetchUsers(); // Call the function to populate the user list
+    fetchUsers(); // Call the function to populate the user list
 
     fetchPosts("all");
 
@@ -475,7 +475,7 @@ fetchUsers(); // Call the function to populate the user list
     attachToggleCommentsListener();
     
     
-});
+
 
 function loadOnlineUsers() {
     fetch('/online-users')
@@ -537,7 +537,7 @@ function connectWebSocket() {
 
     socket.onmessage = function (event) {
         const message = JSON.parse(event.data);
-    
+        
         // Identify the chat window for the sender
         const chatMessagesDiv = document.getElementById(`chat-messages-${message.sender_id}`);
         if (chatMessagesDiv) {
@@ -555,6 +555,10 @@ function connectWebSocket() {
             // Scroll to the latest message
             chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
         }
+        // Fetch users after handling the message
+        fetchUsers()
+        .then(() => console.log("User list updated"))
+        .catch(error => console.error("Error fetching users:", error));
     };
     
 
@@ -636,7 +640,7 @@ function convertDateFormat(dateString) {
 }
 
 
-
+});
 
         
         
