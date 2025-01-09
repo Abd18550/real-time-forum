@@ -767,3 +767,16 @@ header button:hover {
 }
 
 
+.unread-badge {
+    display: inline-block;
+    background-color: red;
+    color: white;
+    font-size: 12px;
+    font-weight: bold;
+    border-radius: 50%;
+    margin-left: 10px;
+    text-align: center;
+    min-width: 20px;
+    height: 20px;
+    line-height: 20px;
+}

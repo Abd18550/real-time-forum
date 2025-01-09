@@ -139,7 +139,7 @@ async function fetchUsers() {
         users.forEach(user => {
             const isOnline = user.full_name.includes("(Online)");
             const fullName = isOnline ? user.full_name.replace(" (Online)", "") : user.full_name;
-
+            const unRead = user.unread_mes
             // Create the user div
             const userElement = document.createElement("div");
             userElement.classList.add("user");
@@ -152,12 +152,41 @@ async function fetchUsers() {
             const nameElement = document.createElement("span");
             nameElement.textContent = fullName;
 
+            
             // Append the status circle and name to the user div
             userElement.appendChild(statusCircle);
             userElement.appendChild(nameElement);
+            if (unRead > 0) {
+                const unreadBadge = document.createElement("span");
+                unreadBadge.classList.add("unread-badge");
+                unreadBadge.textContent = unRead;
+                userElement.appendChild(unreadBadge);
+            }
 
             // Add event listener for opening the chat
-            userElement.addEventListener("click", () => openNotePopup(user.user_id, fullName));
+            userElement.addEventListener("click", async () => {
+                openNotePopup(user.user_id, fullName);
+
+                // Mark messages as read
+                fetch("/mark-messages-read", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        sender_id: user.user_id,
+                        receiver_id: user.owner_id, 
+                    }),
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error("Failed to mark messages as read");
+                    }
+                    console.log("Messages marked as read");
+                    fetchUsers();
+                })
+                .catch(error => console.error("Error:", error));
+            });
 
             // Append the user div to the sidebar
             userSidebar.appendChild(userElement);

@@ -119,7 +119,8 @@ func init() {
 			sender_id INTEGER NOT NULL,
 			receiver_id INTEGER NOT NULL,
 			content TEXT NOT NULL,
-			timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+			timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+			is_read BOOLEAN DEFAULT FALSE
 		);`,
 	}
 
@@ -144,7 +145,7 @@ func main() {
 	http.HandleFunc("/delete-comment", deleteComment)
 	http.HandleFunc("/like-comment", likeComment)
 	http.HandleFunc("/fetch-users", fetchUsersExceptCurrentHandler)
-	//http.HandleFunc("/all-users", fetchAllUsersHandler)
+	http.HandleFunc("/mark-messages-read", MarkMessagesRead)
 	http.HandleFunc("/fetch-chat", fetchChatHandler)
 
 	//http.HandleFunc("/online-users", onlineUsersHandler)
@@ -545,14 +546,12 @@ func fetchUsersExceptCurrentHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
-
 	var userID int
 	err = db.QueryRow("SELECT id FROM users WHERE nickname = ?", username).Scan(&userID)
 	if err != nil {
 		writeJSONResponse(w, "error", "Failed to retrieve user ID", "")
 		return
 	}
-
 	query := `
     SELECT 
         m.sender_id, 
@@ -568,7 +567,6 @@ func fetchUsersExceptCurrentHandler(w http.ResponseWriter, r *http.Request) {
     ORDER BY 
         last_message_timestamp DESC;
 `
-
 	rows1, err := db.Query(query, userID, userID)
 	if err != nil {
 		http.Error(w, "Error fetching recent messages", http.StatusInternalServerError)
@@ -576,26 +574,26 @@ func fetchUsersExceptCurrentHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer rows1.Close()
-
 	IsIncluded := make(map[int]bool)
 	//var IdsInOreder []int
 	var users []map[string]interface{}
 	for rows1.Next() {
+		var count int
 		var senderId, receiverId int
 		var lastMessageTimestamp sql.NullString
-
 		if err := rows1.Scan(&senderId, &receiverId, &lastMessageTimestamp); err != nil {
 			log.Println("Row scan error:", err)
 			continue
 		}
-
 		var otherOne int
 		var firstName string
 		var lastName string
 		if senderId == userID {
 			otherOne = receiverId
+			count = 0
 		} else if receiverId == userID {
 			otherOne = senderId
+			count = UnReadMessCounts(userID, otherOne)
 		} else {
 			continue
 		}
@@ -611,14 +609,15 @@ func fetchUsersExceptCurrentHandler(w http.ResponseWriter, r *http.Request) {
 				status = "(Online)"
 			}
 			users = append(users, map[string]interface{}{
-				"user_id":   otherOne,
-				"full_name": fmt.Sprintf("%s %s %s", firstName, lastName, status),
+				"user_id":    otherOne,
+				"full_name":  fmt.Sprintf("%s %s %s", firstName, lastName, status),
+				"unread_mes": count,
+				"owner_id":   userID,
 			})
 			IsIncluded[otherOne] = true
-
 		}
 	}
-
+	log.Println(users)
 	rows, err := db.Query(`
 		SELECT id, first_name, last_name
 		FROM users
@@ -630,7 +629,6 @@ func fetchUsersExceptCurrentHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer rows.Close()
-
 	for rows.Next() {
 		var userid int
 		var firstName, lastName string
@@ -643,14 +641,14 @@ func fetchUsersExceptCurrentHandler(w http.ResponseWriter, r *http.Request) {
 			if isOnline {
 				status = "(Online)"
 			}
-
 			users = append(users, map[string]interface{}{
-				"user_id":   userid,
-				"full_name": fmt.Sprintf("%s %s %s", firstName, lastName, status),
+				"user_id":    userid,
+				"full_name":  fmt.Sprintf("%s %s %s", firstName, lastName, status),
+				"unread_mes": 0,
+				"owner_id":   userID,
 			})
 		}
 	}
-
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(users)
 	// tpl.Execute(w, data)
@@ -764,4 +762,52 @@ func fetchChatHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(messages)
+}
+
+func UnReadMessCounts(ownerID, otherID int) int {
+	query := `
+    SELECT COUNT(*)
+    FROM messages
+    WHERE sender_id = ? AND receiver_id = ? AND is_read = 0;
+    `
+
+	var count int
+	err := db.QueryRow(query, otherID, ownerID).Scan(&count)
+	if err != nil {
+		log.Println("Database query error:", err)
+		return 0
+	}
+
+	return count
+}
+
+func MarkMessagesRead(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var requestData struct {
+		SenderID   int `json:"sender_id"`
+		ReceiverID int `json:"receiver_id"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	query := `
+        UPDATE messages 
+        SET is_read = 1
+        WHERE sender_id = ? AND receiver_id = ? AND is_read = 0;
+    `
+	_, err := db.Exec(query, requestData.SenderID, requestData.ReceiverID)
+	if err != nil {
+		http.Error(w, "Failed to mark messages as read", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	fmt.Fprintln(w, "Messages marked as read")
 }
