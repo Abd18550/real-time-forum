@@ -162,11 +162,11 @@ document.addEventListener("DOMContentLoaded", () => {
                     unreadBadge.textContent = unRead;
                     userElement.appendChild(unreadBadge);
                 }
-
+                
                 // Add event listener for opening the chat
                 userElement.addEventListener("click", async () => {
+                    
                     openNotePopup(user.user_id, fullName);
-
                     // Mark messages as read
                     fetch("/mark-messages-read", {
                         method: "POST",
@@ -241,6 +241,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 messageDiv.innerHTML = `
                     <p>${msg.content}</p>
                     <small>${msg.timestamp}</small>
+                    <small>${msg.is_read}</small>
                 `;
 
                 chatMessagesDiv.appendChild(messageDiv);
@@ -254,6 +255,7 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById(`send-message-${userID}`).onclick = () => {
             sendChatMessage(userID);
             fetchUsers();
+            connectWebSocket();
         };
         
     }
@@ -537,7 +539,7 @@ function connectWebSocket() {
 
     socket.onmessage = function (event) {
         const message = JSON.parse(event.data);
-        
+    
         // Identify the chat window for the sender
         const chatMessagesDiv = document.getElementById(`chat-messages-${message.sender_id}`);
         if (chatMessagesDiv) {
@@ -548,18 +550,24 @@ function connectWebSocket() {
             messageDiv.innerHTML = `
                 <p>${message.content}</p>
                 <small>${message.timestamp}</small>
+                
             `;
     
             chatMessagesDiv.appendChild(messageDiv);
     
             // Scroll to the latest message
             chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
+    
+            // Mark messages as read if the popup is open
+            markMessagesAsRead(message.sender_id, userID);
         }
-        // Fetch users after handling the message
+    
+        // Fetch users to update unread counts
         fetchUsers()
-        .then(() => console.log("User list updated"))
-        .catch(error => console.error("Error fetching users:", error));
+            .then(() => console.log("User list updated"))
+            .catch(error => console.error("Error fetching users:", error));
     };
+    
     
 
     socket.onclose = () => console.log("WebSocket connection closed.");
@@ -569,6 +577,34 @@ function connectWebSocket() {
 
 // Initialize WebSocket connection on page load
 window.onload = connectWebSocket;
+
+
+async function markMessagesAsRead(senderID) {
+    try {
+        const receiverID = getCookie("user_id"); // Get the current user's ID
+        const payload = { sender_id: senderID, receiver_id: parseInt(receiverID, 10) };
+
+        console.log("Sending payload to mark messages as read:", payload);
+
+        const response = await fetch("/mark-messages-read", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.error("Server responded with error:", errorText);
+            throw new Error("Failed to mark messages as read.");
+        }
+
+        console.log("Messages from user ID", senderID, "marked as read successfully.");
+    } catch (error) {
+        console.error("Error marking messages as read:", error);
+    }
+}
 
 
 
@@ -616,6 +652,7 @@ function sendChatMessage(receiverID) {
     messageDiv.innerHTML = `
         <p>${message}</p>
         <small>${finalTime}</small>
+        <small>abd</small>
     `;
 
     chatMessagesDiv.appendChild(messageDiv);

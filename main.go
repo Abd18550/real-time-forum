@@ -720,7 +720,7 @@ func fetchChatHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := db.Query(`
-        SELECT sender_id, receiver_id, content, timestamp
+        SELECT sender_id, receiver_id, content, timestamp, is_read
         FROM messages
         WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)
         ORDER BY timestamp ASC
@@ -743,8 +743,9 @@ func fetchChatHandler(w http.ResponseWriter, r *http.Request) {
 		var senderID, receiverID int
 		var content string
 		var timestamp time.Time
+		var is_read bool
 
-		if err := rows.Scan(&senderID, &receiverID, &content, &timestamp); err != nil {
+		if err := rows.Scan(&senderID, &receiverID, &content, &timestamp, &is_read); err != nil {
 			http.Error(w, "Error scanning messages", http.StatusInternalServerError)
 			return
 		}
@@ -757,6 +758,7 @@ func fetchChatHandler(w http.ResponseWriter, r *http.Request) {
 			"receiver_id": receiverID,
 			"content":     content,
 			"timestamp":   israelTime,
+			"is_read":     is_read,
 		})
 	}
 
