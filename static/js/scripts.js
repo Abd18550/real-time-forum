@@ -198,7 +198,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // Function to open the popup
-    async function openNotePopup(userID, userName) {
+   // Function to open the popup
+async function openNotePopup(userID, userName) {
     const existingPopup = document.querySelector(`.chat-popup[data-user-id="${userID}"]`);
     if (existingPopup) {
         existingPopup.classList.remove("hidden");
@@ -216,6 +217,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <button class="close-popup">X</button>
         </div>
         <div class="chat-popup-messages" id="chat-messages-${userID}" style="overflow-y: auto; height: 300px;"></div>
+        <button id="load-more-${userID}" class="load-more hidden">Load More</button>
         <div class="chat-popup-input">
             <input type="text" placeholder="Type your message..." id="chat-input-${userID}">
             <button id="send-message-${userID}">Send</button>
@@ -229,41 +231,73 @@ document.addEventListener("DOMContentLoaded", () => {
         openPopups.delete(userID);
     });
 
-    // Fetch messages and display them
-    try {
-        const response = await fetch(`/fetch-chat?sender_id=${getCookie("user_id")}&receiver_id=${userID}`);
-        const messages = await response.json();
+    const chatMessagesDiv = document.getElementById(`chat-messages-${userID}`);
+    const loadMoreButton = document.getElementById(`load-more-${userID}`);
+    let messagesLoaded = 0;
+    const messagesPerPage = 10;
 
-        const chatMessagesDiv = document.getElementById(`chat-messages-${userID}`);
-        chatMessagesDiv.innerHTML = ""; // Clear previous messages
+    async function fetchAndRenderMessages() {
+        try {
+            const response = await fetch(`/fetch-chat?sender_id=${getCookie("user_id")}&receiver_id=${userID}`);
+            let messages = await response.json();
 
-        messages.forEach(msg => {
-            const messageDiv = document.createElement("div");
-            messageDiv.classList.add("chat-message", msg.sender_id == getCookie("user_id") ? "sent" : "received");
+            // Reverse messages to display newest first
+            messages.reverse();
 
-            // Add content and timestamp
-            messageDiv.innerHTML = `
-                <p>${msg.content}</p>
-                <small>${msg.timestamp}</small>
-                ${
-                    msg.sender_id == getCookie("user_id") && msg.is_read
-                        ? '<span class="read-indicator">✓✓ Read</span>'
-                        : ""
-                }
-                ${
-                    msg.sender_id == getCookie("user_id") && !msg.is_read
-                        ? '<span class="read-indicator">✓ UnRead</span>'
-                        : ""
-                }
-            `;
+            // Load the next set of messages
+            const paginatedMessages = messages.slice(messagesLoaded, messagesLoaded + messagesPerPage);
 
-            chatMessagesDiv.appendChild(messageDiv);
-        });
+            if (paginatedMessages.length === 0) {
+                loadMoreButton.classList.add("hidden");
+                return;
+            }
 
-        chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight; // Scroll to the bottom
-    } catch (error) {
-        console.error("Error fetching chat messages:", error);
+            messagesLoaded += paginatedMessages.length;
+
+            paginatedMessages.forEach((msg) => {
+                const messageDiv = document.createElement("div");
+                messageDiv.classList.add("chat-message", msg.sender_id == getCookie("user_id") ? "sent" : "received");
+
+                // Add content and timestamp
+                messageDiv.innerHTML = `
+                    <p>${msg.content}</p>
+                    <small>${msg.timestamp}</small>
+                    ${
+                        msg.sender_id == getCookie("user_id") && msg.is_read
+                            ? '<span class="read-indicator">✓✓ Read</span>'
+                            : ""
+                    }
+                    ${
+                        msg.sender_id == getCookie("user_id") && !msg.is_read
+                            ? '<span class="read-indicator">✓ UnRead</span>'
+                            : ""
+                    }
+                `;
+
+                chatMessagesDiv.insertBefore(messageDiv, chatMessagesDiv.firstChild);
+            });
+
+            // Show the "Load More" button if there are more messages
+            if (messagesLoaded < messages.length) {
+                loadMoreButton.classList.remove("hidden");
+            } else {
+                loadMoreButton.classList.add("hidden");
+            }
+
+            // Scroll to the top to show the newest messages
+            if (messagesLoaded <= messagesPerPage) {
+                chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
+            }
+        } catch (error) {
+            console.error("Error fetching chat messages:", error);
+        }
     }
+
+    // Initial fetch and render of messages
+    await fetchAndRenderMessages();
+
+    // Event listener for "Load More" button
+    loadMoreButton.addEventListener("click", fetchAndRenderMessages);
 
     document.getElementById(`send-message-${userID}`).onclick = () => {
         sendChatMessage(userID);
@@ -273,10 +307,6 @@ document.addEventListener("DOMContentLoaded", () => {
     // Mark messages as read immediately
     await markMessagesAsRead(userID, getCookie("user_id"));
 }
-
-
-
-
 
 
 
@@ -663,8 +693,3 @@ function convertDateFormat(dateString) {
 
 
 });
-
-        
-        
-        
-        
